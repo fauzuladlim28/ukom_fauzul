@@ -1,0 +1,121 @@
+body {
+    background-color: #121212; /* Background gelap */
+    color: white;
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+}
+
+/* Strip Garis Kuning Hitam di atas */
+.top-strip {
+    height: 15px;
+    background: repeating-linear-gradient(
+        45deg,
+        #f1c40f,
+        #f1c40f 20px,
+        #000 20px,
+        #000 40px
+    );
+}
+
+.top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 20px;
+    background-color: #1a1a1a;
+}
+
+.btn-nav {
+    background-color: #f1c40f;
+    color: black;
+    text-decoration: none;
+    padding: 5px 15px;
+    border-radius: 5px;
+    font-weight: bold;
+    margin-left: 10px;
+}
+
+.container {
+    width: 80%;
+    margin: 20px auto;
+}
+
+.card {
+    background-color: #1a1a1a;
+    border: 2px solid #f1c40f; /* Border emas */
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 30px;
+}
+
+.card-title {
+    text-align: center;
+    color: #f1c40f;
+    margin-bottom: 20px;
+}
+
+.form-group {
+    margin-bottom: 15px;
+}
+
+label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: bold;
+}
+
+input, select {
+    width: 100%;
+    padding: 10px;
+    background-color: #222;
+    border: 1px solid #444;
+    color: white;
+    border-radius: 5px;
+    box-sizing: border-box;
+}
+
+.btn-simpan {
+    background-color: #f1c40f;
+    border: none;
+    padding: 10px 20px;
+    font-weight: bold;
+    cursor: pointer;
+    border-radius: 5px;
+}
+
+/* Table Style */
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th {
+    background-color: #f1c40f;
+    color: black;
+    padding: 10px;
+}
+
+td {
+    padding: 10px;
+    text-align: center;
+    border-bottom: 1px solid #333;
+}
+
+.btn-edit {
+    background-color: #3498db;
+    color: white;
+    padding: 5px 10px;
+    text-decoration: none;
+    border-radius: 3px;
+    font-size: 13px;
+}
+
+.btn-hapus {
+    background-color: #e74c3c;
+    color: white;
+    padding: 5px 10px;
+    text-decoration: none;
+    border-radius: 3px;
+    font-size: 13px;
+}
