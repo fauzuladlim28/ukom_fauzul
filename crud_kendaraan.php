@@ -16,39 +16,45 @@ if (mysqli_num_rows($check_column) == 0) {
 
 // Data user untuk log
 $id_user_login   = $_SESSION['id_user'] ?? 0;
-$nama_user_login = $_SESSION['username'] ?? $_SESSION['role']; // Menggunakan username agar log akurat
+$nama_user_login = $_SESSION['username'] ?? $_SESSION['role']; 
+
+$error_msg = ""; // Variabel untuk menyimpan pesan error
 
 /* ================= TAMBAH DATA ================= */
 if (isset($_POST['simpan'])) {
-    $plat    = mysqli_real_escape_string($koneksi, $_POST['plat_nomor']);
+    $plat    = strtoupper(mysqli_real_escape_string($koneksi, $_POST['plat_nomor']));
     $jenis   = $_POST['jenis_kendaraan'];
     $warna   = mysqli_real_escape_string($koneksi, $_POST['warna']);
     $pemilik = mysqli_real_escape_string($koneksi, $_POST['pemilik']);
     $merek   = mysqli_real_escape_string($koneksi, $_POST['merek_kendaraan']);
 
-    $query = "INSERT INTO tb_kendaraan (plat_nomor, jenis_kendaraan, warna, pemilik, merek_kendaraan, id_user, status_kendaraan)
-              VALUES ('$plat', '$jenis', '$warna', '$pemilik', '$merek', '$id_user_login', 'aktif')";
+    // VALIDASI: Cek apakah plat nomor sudah ada (yang statusnya aktif)
+    $cek_plat = mysqli_query($koneksi, "SELECT plat_nomor FROM tb_kendaraan WHERE plat_nomor = '$plat' AND status_kendaraan = 'aktif'");
+    
+    if (mysqli_num_rows($cek_plat) > 0) {
+        $error_msg = "Gagal! Plat nomor $plat sudah terdaftar di sistem.";
+    } else {
+        $query = "INSERT INTO tb_kendaraan (plat_nomor, jenis_kendaraan, warna, pemilik, merek_kendaraan, id_user, status_kendaraan)
+                  VALUES ('$plat', '$jenis', '$warna', '$pemilik', '$merek', '$id_user_login', 'aktif')";
 
-    if (mysqli_query($koneksi, $query)) {
-        $aktivitas = "Input kendaraan baru: $plat ($jenis)";
-        mysqli_query($koneksi, "INSERT INTO tb_log_aktivitas (aktivitas, waktu_aktivitas, nama_user)
-                                VALUES ('$aktivitas', NOW(), '$nama_user_login')");
+        if (mysqli_query($koneksi, $query)) {
+            $aktivitas = "Input kendaraan baru: $plat ($jenis)";
+            mysqli_query($koneksi, "INSERT INTO tb_log_aktivitas (aktivitas, waktu_aktivitas, nama_user)
+                                    VALUES ('$aktivitas', NOW(), '$nama_user_login')");
+            header("Location: crud_kendaraan.php");
+            exit;
+        }
     }
-
-    header("Location: crud_kendaraan.php");
-    exit;
 }
 
 /* ================= HAPUS (SOFT DELETE) ================= */
 if (isset($_GET['hapus'])) {
     $id = mysqli_real_escape_string($koneksi, $_GET['hapus']);
 
-    // Ambil info plat kendaraan sebelum data diubah/dihapus untuk catatan log
     $ambil_info = mysqli_query($koneksi, "SELECT plat_nomor FROM tb_kendaraan WHERE id_kendaraan='$id'");
     $data_lama  = mysqli_fetch_assoc($ambil_info);
     $plat_log   = $data_lama['plat_nomor'] ?? 'Unknown';
 
-    // Cek apakah kendaraan sedang digunakan di transaksi
     $cek_transaksi = mysqli_query($koneksi, "SELECT id_kendaraan FROM tb_transaksi WHERE id_kendaraan='$id'");
     
     if (mysqli_num_rows($cek_transaksi) > 0) {
@@ -58,7 +64,6 @@ if (isset($_GET['hapus'])) {
     }
 
     if (mysqli_query($koneksi, $q_hapus)) {
-        // CATAT KE LOG HAPUS
         $aktivitas = "Menghapus kendaraan: $plat_log";
         mysqli_query($koneksi, "INSERT INTO tb_log_aktivitas (aktivitas, waktu_aktivitas, nama_user)
                                 VALUES ('$aktivitas', NOW(), '$nama_user_login')");
@@ -81,29 +86,38 @@ if (isset($_GET['edit'])) {
 /* ================= UPDATE ================= */
 if (isset($_POST['update'])) {
     $id      = $_POST['id_kendaraan'];
-    $plat    = mysqli_real_escape_string($koneksi, $_POST['plat_nomor']);
+    $plat    = strtoupper(mysqli_real_escape_string($koneksi, $_POST['plat_nomor']));
     $jenis   = $_POST['jenis_kendaraan'];
     $warna   = mysqli_real_escape_string($koneksi, $_POST['warna']);
     $pemilik = mysqli_real_escape_string($koneksi, $_POST['pemilik']);
     $merek   = mysqli_real_escape_string($koneksi, $_POST['merek_kendaraan']);
 
-    $query = "UPDATE tb_kendaraan SET
-              plat_nomor='$plat',
-              jenis_kendaraan='$jenis',
-              warna='$warna',
-              pemilik='$pemilik',
-              merek_kendaraan='$merek'
-              WHERE id_kendaraan='$id'";
+    // VALIDASI: Cek plat nomor duplikat kecuali milik ID ini sendiri
+    $cek_plat = mysqli_query($koneksi, "SELECT plat_nomor FROM tb_kendaraan WHERE plat_nomor = '$plat' AND id_kendaraan != '$id' AND status_kendaraan = 'aktif'");
 
-    if (mysqli_query($koneksi, $query)) {
-        // CATAT KE LOG UPDATE
-        $aktivitas = "Mengupdate data kendaraan: $plat";
-        mysqli_query($koneksi, "INSERT INTO tb_log_aktivitas (aktivitas, waktu_aktivitas, nama_user)
-                                VALUES ('$aktivitas', NOW(), '$nama_user_login')");
+    if (mysqli_num_rows($cek_plat) > 0) {
+        $error_msg = "Gagal! Plat nomor $plat sudah digunakan kendaraan lain.";
+        // Tetap di mode edit
+        $edit = true;
+        $ambil = mysqli_query($koneksi, "SELECT * FROM tb_kendaraan WHERE id_kendaraan='$id'");
+        $e = mysqli_fetch_assoc($ambil);
+    } else {
+        $query = "UPDATE tb_kendaraan SET
+                  plat_nomor='$plat',
+                  jenis_kendaraan='$jenis',
+                  warna='$warna',
+                  pemilik='$pemilik',
+                  merek_kendaraan='$merek'
+                  WHERE id_kendaraan='$id'";
+
+        if (mysqli_query($koneksi, $query)) {
+            $aktivitas = "Mengupdate data kendaraan: $plat";
+            mysqli_query($koneksi, "INSERT INTO tb_log_aktivitas (aktivitas, waktu_aktivitas, nama_user)
+                                    VALUES ('$aktivitas', NOW(), '$nama_user_login')");
+            header("Location: crud_kendaraan.php");
+            exit;
+        }
     }
-    
-    header("Location: crud_kendaraan.php");
-    exit;
 }
 
 /* ================= TAMPIL DATA ================= */
@@ -141,6 +155,9 @@ $data = mysqli_query($koneksi, "SELECT * FROM tb_kendaraan WHERE status_kendaraa
         .badge-plat { background: #2c3e50; color: #f1c40f; padding: 4px 8px; border-radius: 3px; font-family: 'Courier New', monospace; font-weight: bold; }
         .btn-edit { background: #3498db; color: white; padding: 4px 8px; border-radius: 3px; text-decoration: none; font-size: 12px; }
         .btn-hapus { background: #e74c3c; color: white; padding: 4px 8px; border-radius: 3px; text-decoration: none; font-size: 12px; }
+        
+        /* Style Tambahan untuk Pesan Error */
+        .alert-error { background: #e74c3c; color: white; padding: 10px; border-radius: 4px; margin-bottom: 15px; text-align: center; font-weight: bold; }
     </style>
 </head>
 <body>
@@ -157,6 +174,10 @@ $data = mysqli_query($koneksi, "SELECT * FROM tb_kendaraan WHERE status_kendaraa
 </div>
 
 <div class="container">
+    <?php if ($error_msg != ""): ?>
+        <div class="alert-error"><?= $error_msg; ?></div>
+    <?php endif; ?>
+
     <div class="card">
         <h3 class="card-title"><?= $edit ? "Edit Data Kendaraan" : "Input Kendaraan Masuk"; ?></h3>
         <form method="POST">

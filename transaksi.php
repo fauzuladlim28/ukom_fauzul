@@ -21,12 +21,12 @@ function simpanLog($koneksi, $id_user, $aksi) {
                      VALUES('$id_user', '$aksi', '$waktu')");
 }
 
-/* ================== SIMPAN TRANSAKSI (REAL-TIME MASUK) ================== */
+/* ================== SIMPAN TRANSAKSI ================== */
 if (isset($_POST['simpan'])) {
     $id_kendaraan = $_POST['id_kendaraan'];
     $id_tarif     = $_POST['id_tarif'];
     $id_area      = $_POST['id_area'];
-    $waktu_masuk  = date('Y-m-d H:i:s'); // Waktu otomatis saat klik simpan
+    $waktu_masuk  = date('Y-m-d H:i:s'); 
 
     $koneksi->query("INSERT INTO tb_transaksi(id_kendaraan, id_tarif, id_area, waktu_masuk, status, id_user)
                      VALUES('$id_kendaraan', '$id_tarif', '$id_area', '$waktu_masuk', 'masuk', '$id_user_login')");
@@ -54,49 +54,26 @@ if (isset($_POST['update'])) {
     exit;
 }
 
-/* ================== PROSES KELUAR (REAL-TIME KELUAR) ================== */
-$struk = null;
+/* ================== PROSES KELUAR ================== */
 if (isset($_GET['keluar'])) {
     $id = $_GET['keluar'];
-
-    $q = $koneksi->query("
-        SELECT t.*, k.plat_nomor, a.nama_area, tr.jenis_kendaraan, tr.tarif_per_jam
-        FROM tb_transaksi t 
-        JOIN tb_kendaraan k ON t.id_kendaraan=k.id_kendaraan
-        JOIN tb_tarif tr ON t.id_tarif=tr.id_tarif
-        JOIN tb_area_parkir a ON t.id_area=a.id_area
-        WHERE id_parkir='$id'
-    ");
+    $q = $koneksi->query("SELECT t.*, tr.tarif_per_jam FROM tb_transaksi t JOIN tb_tarif tr ON t.id_tarif=tr.id_tarif WHERE id_parkir='$id'");
     $d = $q->fetch_assoc();
-
-    $waktu_keluar = date('Y-m-d H:i:s'); // Waktu keluar otomatis
+    $waktu_keluar = date('Y-m-d H:i:s'); 
     $durasi = ceil((strtotime($waktu_keluar) - strtotime($d['waktu_masuk'])) / 3600);
     if ($durasi <= 0) $durasi = 1;
-
     $biaya = $durasi * $d['tarif_per_jam'];
-
-    $koneksi->query("UPDATE tb_transaksi 
-                     SET waktu_keluar='$waktu_keluar', durasi_jam='$durasi', 
-                         biaya_total='$biaya', status='keluar' 
-                     WHERE id_parkir='$id'");
-
+    $koneksi->query("UPDATE tb_transaksi SET waktu_keluar='$waktu_keluar', durasi_jam='$durasi', biaya_total='$biaya', status='keluar' WHERE id_parkir='$id'");
     simpanLog($koneksi, $id_user_login, "Kendaraan keluar ID $id");
-
     header("Location: transaksi.php?struk=$id");
     exit;
 }
 
 /* ================== DATA UNTUK STRUK ================== */
+$struk = null;
 if (isset($_GET['struk'])) {
     $id_struk = $_GET['struk'];
-    $q_struk = $koneksi->query("
-        SELECT t.*, k.plat_nomor, a.nama_area, tr.jenis_kendaraan, tr.tarif_per_jam
-        FROM tb_transaksi t 
-        JOIN tb_kendaraan k ON t.id_kendaraan=k.id_kendaraan
-        JOIN tb_tarif tr ON t.id_tarif=tr.id_tarif
-        JOIN tb_area_parkir a ON t.id_area=a.id_area
-        WHERE id_parkir='$id_struk'
-    ");
+    $q_struk = $koneksi->query("SELECT t.*, k.plat_nomor, a.nama_area, tr.jenis_kendaraan, tr.tarif_per_jam FROM tb_transaksi t JOIN tb_kendaraan k ON t.id_kendaraan=k.id_kendaraan JOIN tb_tarif tr ON t.id_tarif=tr.id_tarif JOIN tb_area_parkir a ON t.id_area=a.id_area WHERE id_parkir='$id_struk'");
     $struk = $q_struk->fetch_assoc();
 }
 
@@ -113,20 +90,10 @@ if (isset($_GET['hapus'])) {
 $edit = null;
 if (isset($_GET['edit'])) {
     $id_edit = $_GET['edit'];
-    $q = $koneksi->query("SELECT * FROM tb_transaksi WHERE id_parkir='$id_edit'");
-    $edit = $q->fetch_assoc();
+    $edit = $koneksi->query("SELECT * FROM tb_transaksi WHERE id_parkir='$id_edit'")->fetch_assoc();
 }
 
-/* ================== DATA TABEL ================== */
-$data_transaksi = $koneksi->query("
-    SELECT t.*, k.plat_nomor, k.merek_kendaraan, k.warna, k.pemilik, 
-           tr.jenis_kendaraan, tr.tarif_per_jam, a.nama_area
-    FROM tb_transaksi t
-    LEFT JOIN tb_kendaraan k ON t.id_kendaraan = k.id_kendaraan
-    LEFT JOIN tb_tarif tr ON t.id_tarif = tr.id_tarif
-    LEFT JOIN tb_area_parkir a ON t.id_area = a.id_area
-    ORDER BY t.id_parkir DESC
-");
+$data_transaksi = $koneksi->query("SELECT t.*, k.plat_nomor, k.merek_kendaraan, k.warna, k.pemilik, tr.jenis_kendaraan, tr.tarif_per_jam, a.nama_area FROM tb_transaksi t LEFT JOIN tb_kendaraan k ON t.id_kendaraan = k.id_kendaraan LEFT JOIN tb_tarif tr ON t.id_tarif = tr.id_tarif LEFT JOIN tb_area_parkir a ON t.id_area = a.id_area ORDER BY t.id_parkir DESC");
 ?>
 
 <!DOCTYPE html>
@@ -138,26 +105,24 @@ $data_transaksi = $koneksi->query("
     .top-menu { background: #111; padding: 12px 20px; display: flex; justify-content: flex-end; gap: 10px; border-bottom: 5px solid #f1c40f; }
     .top-btn { background: #f1c40f; color: #000; font-weight: bold; padding: 8px 18px; text-decoration: none; border-radius: 8px; border: 2px solid #000; }
     .wrapper { display:flex; gap:20px; padding: 20px; }
+    
+    /* STYLE STRUK ASLI ANDA (TIDAK DIUBAH) */
     .struk-box { width:320px; background:#656ba0; border-radius:10px; padding:15px; color: white; }
     .struk-title { text-align:center; font-weight:bold; font-size:18px; text-transform: uppercase; }
     .struk-line { border-bottom:1px dashed #fff; margin:10px 0; }
     .struk-row { display:flex; justify-content:space-between; margin-bottom:5px; font-size: 13px; }
-    .btn-simpan, .btn-hapus { padding:8px 12px; border-radius:4px; color:#fff; text-decoration:none; cursor: pointer; border: none; font-weight: bold; }
     
-    /* Style untuk dropdown kendaraan yang lebih besar */
-    select[name="id_kendaraan"] {
-        font-size: 13px;
-        padding: 12px;
-        line-height: 1.5;
-    }
+    /* PERBAIKAN TOMBOL AGAR SEJAJAR */
+    .btn-simpan, .btn-hapus { padding:8px 12px; border-radius:4px; color:#fff; text-decoration:none; cursor: pointer; border: none; font-weight: bold; display: inline-block; font-size: 11px; white-space: nowrap; margin: 2px; }
+    
+    .kolom-aksi { white-space: nowrap; width: 1%; }
+
+    select[name="id_kendaraan"] { font-size: 13px; padding: 12px; line-height: 1.5; }
     
     @media print {
         body * { visibility: hidden; }
         #strukArea, #strukArea * { visibility: visible; }
-        #strukArea { 
-            position: absolute; left: 0; top: 0; width: 58mm; 
-            background: white !important; color: black !important; padding: 0;
-        }
+        #strukArea { position: absolute; left: 0; top: 0; width: 58mm; background: white !important; color: black !important; padding: 0; }
         .struk-box { background: white !important; color: black !important; width: 100%; border-radius: 0; }
         .struk-line { border-bottom: 1px dashed #000; }
         .no-print { display: none !important; }
@@ -192,59 +157,37 @@ window.onload = updateDateTime;
 
 <div class="container">
 <div class="wrapper">
-
 <div style="flex:1;" class="no-print">
     <div class="card">
     <h3><?= $edit ? "Edit Transaksi ID #".$edit['id_parkir'] : "Tambah Transaksi" ?></h3>
     <form method="POST">
         <input type="hidden" name="id_parkir" value="<?= $edit['id_parkir'] ?? '' ?>">
-
         <label>Kendaraan</label>
         <select name="id_kendaraan" required>
             <option value="">-- Pilih Kendaraan --</option>
             <?php 
             $qk = $koneksi->query("SELECT * FROM tb_kendaraan WHERE status_kendaraan = 'aktif' ORDER BY plat_nomor ASC");
             while($k=$qk->fetch_assoc()): ?>
-            <option value="<?= $k['id_kendaraan'] ?>" <?= ($edit && $edit['id_kendaraan'] == $k['id_kendaraan']) ? 'selected':'' ?>>
-                <?= strtoupper($k['plat_nomor']) ?> | <?= $k['merek_kendaraan'] ?> | <?= $k['warna'] ?> | <?= $k['pemilik'] ?>
-            </option>
+            <option value="<?= $k['id_kendaraan'] ?>" <?= ($edit && $edit['id_kendaraan'] == $k['id_kendaraan']) ? 'selected':'' ?>><?= strtoupper($k['plat_nomor']) ?> | <?= $k['merek_kendaraan'] ?> | <?= $k['warna'] ?> | <?= $k['pemilik'] ?></option>
             <?php endwhile; ?>
         </select>
-
         <label>Tarif</label>
         <select name="id_tarif" required>
-            <?php 
-            $qt = $koneksi->query("SELECT * FROM tb_tarif");
-            while($r=$qt->fetch_assoc()): ?>
-            <option value="<?= $r['id_tarif'] ?>" <?= ($edit && $edit['id_tarif']==$r['id_tarif'])?'selected':'' ?>>
-                <?= $r['jenis_kendaraan'] ?> - Rp <?= number_format($r['tarif_per_jam']) ?>
-            </option>
+            <?php $qt = $koneksi->query("SELECT * FROM tb_tarif"); while($r=$qt->fetch_assoc()): ?>
+            <option value="<?= $r['id_tarif'] ?>" <?= ($edit && $edit['id_tarif']==$r['id_tarif'])?'selected':'' ?>><?= $r['jenis_kendaraan'] ?> - Rp <?= number_format($r['tarif_per_jam']) ?></option>
             <?php endwhile; ?>
         </select>
-
         <label>Area Parkir</label>
         <select name="id_area" required>
-            <?php 
-            $qa = $koneksi->query("SELECT * FROM tb_area_parkir");
-            while($ar=$qa->fetch_assoc()): ?>
-            <option value="<?= $ar['id_area'] ?>" <?= ($edit && $edit['id_area']==$ar['id_area']) || $ar['nama_area'] == 'Mall of Cilegon' ?'selected':'' ?>>
-                <?= $ar['nama_area'] ?>
-            </option>
+            <?php $qa = $koneksi->query("SELECT * FROM tb_area_parkir"); while($ar=$qa->fetch_assoc()): ?>
+            <option value="<?= $ar['id_area'] ?>" <?= ($edit && $edit['id_area']==$ar['id_area']) || $ar['nama_area'] == 'Mall of Cilegon' ?'selected':'' ?>><?= $ar['nama_area'] ?></option>
             <?php endwhile; ?>
         </select>
-
         <label>Waktu Masuk</label>
-        <input type="datetime-local" id="waktuMasuk" name="waktu_masuk" 
-               <?= $edit ? 'data-edited="true"' : '' ?>
-               value="<?= $edit ? date('Y-m-d\TH:i', strtotime($edit['waktu_masuk'])) : '' ?>">
-
+        <input type="datetime-local" id="waktuMasuk" name="waktu_masuk" <?= $edit ? 'data-edited="true"' : '' ?> value="<?= $edit ? date('Y-m-d\TH:i', strtotime($edit['waktu_masuk'])) : '' ?>">
         <div style="margin-top:15px;">
-            <button name="<?= $edit ? 'update' : 'simpan' ?>" class="btn-simpan" style="background:#27ae60; width:100%;">
-                <?= $edit ? "UPDATE TRANSAKSI" : "SIMPAN MASUK" ?>
-            </button>
-            <?php if($edit): ?>
-                <a href="transaksi.php" class="btn-hapus" style="background:#7f8c8d; display:block; text-align:center; margin-top:5px;">BATAL</a>
-            <?php endif; ?>
+            <button name="<?= $edit ? 'update' : 'simpan' ?>" class="btn-simpan" style="background:#27ae60; width:100%;"><?= $edit ? "UPDATE TRANSAKSI" : "SIMPAN MASUK" ?></button>
+            <?php if($edit): ?> <a href="transaksi.php" class="btn-hapus" style="background:#7f8c8d; display:block; text-align:center; margin-top:5px;">BATAL</a> <?php endif; ?>
         </div>
     </form>
     </div>
@@ -266,15 +209,14 @@ window.onload = updateDateTime;
                 <td><small><?= date('d/m/Y H:i', strtotime($d['waktu_masuk'])) ?></small></td>
                 <td><small><?= $d['waktu_keluar'] ? date('d/m/Y H:i', strtotime($d['waktu_keluar'])) : '-' ?></small></td>
                 <td><span style="color:<?= $d['status']=='masuk'?'#e67e22':'#27ae60' ?>; font-weight:bold;"><?= strtoupper($d['status']) ?></span></td>
-                <td>
+                <td class="kolom-aksi">
                     <?php if($d['status']=='masuk'): ?>
-                        <a href="?keluar=<?= $d['id_parkir'] ?>" class="btn-simpan" style="background:#e67e22; font-size:11px;">KELUAR</a>
-                        <a href="?edit=<?= $d['id_parkir'] ?>" class="btn-simpan" style="background:#f1c40f; color:black; font-size:11px;">EDIT</a>
+                        <a href="?keluar=<?= $d['id_parkir'] ?>" class="btn-simpan" style="background:#e67e22;">KELUAR</a>
                     <?php else: ?>
-                        <a href="?struk=<?= $d['id_parkir'] ?>" class="btn-simpan" style="background:#3498db; font-size:11px;">STRUK</a>
-                        <a href="?edit=<?= $d['id_parkir'] ?>" class="btn-simpan" style="background:#f1c40f; color:black; font-size:11px;">EDIT</a>
+                        <a href="?struk=<?= $d['id_parkir'] ?>" class="btn-simpan" style="background:#3498db;">STRUK</a>
                     <?php endif; ?>
-                    <a href="?hapus=<?= $d['id_parkir'] ?>" onclick="return confirm('Hapus transaksi ini?')" class="btn-hapus" style="background:#c0392b; font-size:11px;">HAPUS</a>
+                    <a href="?edit=<?= $d['id_parkir'] ?>" class="btn-simpan" style="background:#f1c40f; color:black;">EDIT</a>
+                    <a href="?hapus=<?= $d['id_parkir'] ?>" onclick="return confirm('Hapus transaksi ini?')" class="btn-hapus" style="background:#c0392b;">HAPUS</a>
                 </td>
             </tr>
             <?php endwhile; ?>
@@ -297,21 +239,15 @@ window.onload = updateDateTime;
         <div class="struk-row"><span>Keluar</span><span><?= date('d/m/Y H:i', strtotime($struk['waktu_keluar'])) ?></span></div>
         <div class="struk-row"><span>Durasi</span><span><?= $struk['durasi_jam'] ?> Jam</span></div>
         <div class="struk-line"></div>
-        <div class="struk-row" style="font-weight:bold; font-size:15px;">
-            <span>TOTAL BIAYA</span><span>Rp <?= number_format($struk['biaya_total']) ?></span>
-        </div>
+        <div class="struk-row" style="font-weight:bold; font-size:15px;"><span>TOTAL BIAYA</span><span>Rp <?= number_format($struk['biaya_total']) ?></span></div>
         <div class="struk-line"></div>
-        <div style="text-align:center; font-size:9px; margin-top:10px;">
-            Terima Kasih Atas Kunjungan Anda<br>
-            Harap Simpan Struk Ini
-        </div>
+        <div style="text-align:center; font-size:9px; margin-top:10px;">Terima Kasih Atas Kunjungan Anda<br>Harap Simpan Struk Ini</div>
         <button onclick="window.print()" class="btn-simpan no-print" style="background:#34495e; width:100%; margin-top:15px;">PRINT STRUK</button>
     <?php else: ?>
         <p style="text-align:center; font-size:12px;">Pilih transaksi "Keluar" atau klik tombol "Struk" untuk melihat detail di sini.</p>
     <?php endif; ?>
     </div>
 </div>
-
 </div>
 </div>
 </body>
